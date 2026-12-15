@@ -1,0 +1,14 @@
+[
+  {
+    "id": 1,
+    "title": "ทบทวนโครงสร้างข้อมูลและอัลกอริทึม",
+    "category": "Study",
+    "status": "in-progress"
+  },
+  {
+    "id": 2,
+    "title": "เตรียมพอร์ตโฟลิโอ GitHub สำหรับสมัครเรียน",
+    "category": "Portfolio",
+    "status": "todo"
+  }
+]

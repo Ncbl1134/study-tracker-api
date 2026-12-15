@@ -1,0 +1,29 @@
+require('dotenv').config();
+const express = require('express');
+const tasksRoutes = require('./routes/tasks.routes');
+const errorHandler = require('./middleware/errorHandler');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.json());
+
+app.get('/health', (req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+
+app.use('/api/tasks', tasksRoutes);
+
+app.use((req, res) => {
+  res.status(404).json({ error: 'ไม่พบเส้นทางนี้' });
+});
+
+app.use(errorHandler);
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Study Tracker API running at http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;
