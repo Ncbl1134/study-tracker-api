@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Study Tracker</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    body { max-width: 680px; margin: 40px auto; padding: 0 16px; background: #f8fafc; color: #0f172a; }
+    h1 { font-size: 1.6rem; margin-bottom: 4px; }
+    p.sub { color: #64748b; margin-top: 0; margin-bottom: 24px; font-size: 0.95rem; }
+    form { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+    input, select, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.95rem; }
+    input { flex: 1; min-width: 200px; }
+    button { background: #2563eb; color: #fff; border: none; cursor: pointer; font-weight: 500; }
+    button:hover { background: #1d4ed8; }
+    ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    li { background: #fff; padding: 14px 16px; border-radius: 10px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .info { display: flex; flex-direction: column; gap: 4px; }
+    .title { font-weight: 600; }
+    .title.done { text-decoration: line-through; color: #94a3b8; }
+    .badge { font-size: 0.78rem; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 999px; width: fit-content; }
+    .actions { display: flex; gap: 6px; align-items: center; }
+    .btn-del { background: #ef4444; padding: 6px 10px; font-size: 0.85rem; }
+    .btn-del:hover { background: #dc2626; }
+  </style>
+</head>
+<body>
+  <h1>Study Tracker</h1>
+  <p class="sub">จัดการรายการอ่านหนังสือและงานเรียน (เชื่อมต่อกับ REST API)</p>
+
+  <form id="task-form">
+    <input type="text" id="title" placeholder="ชื่อรายการ เช่น อ่านบทที่ 3 Data Structures" required />
+    <input type="text" id="category" placeholder="หมวดหมู่ เช่น CS / Math" style="max-width: 170px;" />
+    <button type="submit">เพิ่มงาน</button>
+  </form>
+
+  <ul id="task-list"></ul>
+
+  <script>
+    const listEl = document.getElementById('task-list');
+    const formEl = document.getElementById('task-form');
+
+    async function loadTasks() {
+      const res = await fetch('/api/tasks');
+      const { data } = await res.json();
+      listEl.innerHTML = '';
+
+      if (!data.length) {
+        listEl.innerHTML = '<li style="color:#64748b; justify-content:center;">ยังไม่มีรายการ ลองเพิ่มงานด้านบนได้เลย</li>';
+        return;
+      }
+
+      data.forEach(task => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div class="info">
+            <span class="title ${task.status === 'done' ? 'done' : ''}">${task.title}</span>
+            <span class="badge">${task.category}</span>
+          </div>
+          <div class="actions">
+            <select onchange="updateStatus(${task.id}, this.value)">
+              <option value="todo" ${task.status === 'todo' ? 'selected' : ''}>Todo</option>
+              <option value="in-progress" ${task.status === 'in-progress' ? 'selected' : ''}>In Progress</option>
+              <option value="done" ${task.status === 'done' ? 'selected' : ''}>Done</option>
+            </select>
+            <button class="btn-del" onclick="deleteTask(${task.id})">ลบ</button>
+          </div>
+        `;
+        listEl.appendChild(li);
+      });
+    }
+
+    formEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = document.getElementById('title').value;
+      const category = document.getElementById('category').value || 'General';
+
+      await fetch('/api/tasks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, category })
+      });
+
+      formEl.reset();
+      loadTasks();
+    });
+
+    async function updateStatus(id, status) {
+      await fetch(`/api/tasks/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      loadTasks();
+    }
+
+    async function deleteTask(id) {
+      await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+      loadTasks();
+    }
+
+    loadTasks();
+  </script>
+</body>
+</html>
