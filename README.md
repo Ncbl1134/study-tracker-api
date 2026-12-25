@@ -56,6 +56,15 @@ Errors -> src/middleware/errorHandler.js (one JSON error format)
    ```
 5. Open `http://localhost:3000/` for the UI, or call the API directly.
 
+## Run with Docker
+
+```bash
+docker build -t study-tracker-api .
+docker run -p 3000:3000 -v "$PWD/data:/app/data" study-tracker-api
+```
+
+The volume mount keeps `data/tasks.json` on your machine when the container stops. The container runs as a non-root user and includes a health check on `/health`.
+
 ## API Endpoints
 
 | Method | Path | Description | Success | Errors |
@@ -79,6 +88,7 @@ curl -X POST http://localhost:3000/api/tasks \
 
 ## Limitations and Next Steps
 
-- A JSON file is fine for a single local user, but it does not scale. The next step is SQLite with the same service interface.
-- The UI has no authentication. Do not expose it publicly as-is.
-- The UI labels are in Thai; the API messages are in Thai as well. An English localization would help non-Thai readers.
+- **Storage.** A JSON file is simple and easy to inspect, but every write rewrites the whole file and writes are serialized in one process. This works for a single user on one machine. It does not work across multiple server instances.
+- **Planned: SQLite.** The service layer is the only code that touches storage, so SQLite can replace it without changing routes or controllers. It would add transactions, indexed queries, and safe concurrent access without a queue. I have not built it yet because the current scope is small enough that a file is easier to read and reason about.
+- **Authentication.** The API and UI have no login. Do not expose the server to the public internet as it is.
+- **Language.** The UI labels and some API error messages are in Thai. An English option would help readers outside Thailand.
